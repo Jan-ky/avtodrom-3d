@@ -145,12 +145,16 @@ function begin(next) {
 function aim() {
   const { innerWidth: w, innerHeight: h } = window;
   const pan = { x: 0, y: 0 };
+  stage.room = 0;
   if (!session && view.preview) {
-    if (wide.matches) Object.assign(pan, { x: 200, y: -30 });
-    else pan.y = -h * 0.14;
+    const card = document.querySelector('.about');
+    if (wide.matches || !card) Object.assign(pan, { x: 200, y: -30 });
+    else Object.assign(pan, { x: w < h ? 0 : card.offsetLeft / 2, y: (card.offsetTop - h) / 2 });
   } else if (!session) {
-    if (w < h) Object.assign(pan, { x: -w * 0.02, y: -h * 0.17 });
-    else if (h <= 560) pan.x = -w * 0.21;
+    if (w < h) {
+      Object.assign(pan, { x: -w * 0.02, y: -h * 0.17 });
+      stage.room = document.querySelector('.menu')?.offsetTop ?? 0;
+    } else if (h <= 560) pan.x = -w * 0.21;
     else if (h <= 720) pan.x = -w * 0.12; // щиты меню не должны закрывать надпись на холме
   } else if (document.body.classList.contains('touching')) {
     // приборы и педали занимают низ: поднимаем машину над ними
@@ -182,9 +186,9 @@ const app = {
   menu() {
     const change = () => {
       idle(0);
+      screens.open('menu');
       aim();
       if (stage.car) stage.cut();
-      screens.open('menu');
     };
     if (view.mode === 'menu') change();
     else behind(change);
@@ -194,6 +198,7 @@ const app = {
       const far = view.mode !== 'menu';
       idle(n);
       screens.open('list', n);
+      aim();
       if (far) stage.cut();
     };
     if (view.mode === 'menu') change();

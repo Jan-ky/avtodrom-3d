@@ -19,7 +19,7 @@ const REVERSE = new THREE.Color('#ffa51f');
 
 /** Откуда показывать упражнение в меню тренировки: куда смотреть, азимут камеры, расстояние, высота. */
 const VIEWS = {
-  1: [69, 14, 118, 24, 9], 2: [36, -55, 38, 33, 12], 3: [-7, -3, 236, 30, 17], 4: [-50, 16, 250, 52, 34], 5: [-66, -16, 252, 27, 21],
+  1: [69, 16, 118, 24, 9], 2: [36, -55, 38, 33, 12], 3: [-7, -3, 236, 30, 17], 4: [-50, 16, 250, 52, 34], 5: [-66, -16, 252, 27, 21],
   6: [-50, -2.5, 252, 17, 12], 7: [-3, 3, 214, 32, 17], 8: [25, 55, 222, 24, 9], 9: [43, 55, 318, 23, 8], 10: [69, 33, 104, 24, 9],
 };
 
@@ -44,6 +44,7 @@ export class Stage {
     this.mirrorTurn = 0;
     this.pan = { x: 0, y: 0 }; // сдвиг центра кадра, когда часть экрана закрыта панелью
     this.panTo = { x: 0, y: 0 };
+    this.room = 0; // сколько места над меню, если оно стоит внизу экрана
     this.insetRect = null; // где на экране вставка с правым зеркалом
     this.quality = Math.min(window.devicePixelRatio || 1, 1.5);
     this.frames = { t: 0, list: [], slow: 0, calm: 0, ceiling: Infinity, vain: 0, before: 0, from: this.quality, rest: 0 };
@@ -211,7 +212,13 @@ export class Stage {
         target.copy(at(41 + sway * 0.6, 90, 8.6));
         // буквы на холме должны помещаться в свободную часть любого экрана
         const free = camera.aspect * (1 - (2 * Math.abs(this.panTo.x)) / this.width);
-        fov = Math.max(38, (Math.atan(0.47 / free) * 360) / Math.PI);
+        let half = 0.47 / free;
+        if (this.room) {
+          // меню внизу: и вершина холма, и колёса машины должны быть выше него
+          half = Math.min(1.035, Math.max(half, (0.21 * this.height) / Math.max(1, this.room - 24)));
+          this.panTo.y = Math.min(-this.height * 0.17, this.room - 14 - (this.height / 2) * (1 + 0.24 / half));
+        }
+        fov = Math.max(38, (Math.atan(half) * 360) / Math.PI);
         portrait = 1;
       }
       const k = soft(view.preview ? 2.6 : 3);
