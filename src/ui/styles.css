@@ -1,0 +1,1577 @@
+/* Все цвета — здесь. Щиты и знаки синие, зелёные и белые, как на дороге; приборы — цвета асфальта;
+   штрафы — жёлтые, как временные знаки; результат — на бумаге. */
+:root {
+  --blue: #0a56a3;
+  --green: #00784a;
+  --yellow: #f7b500;
+  --red: #c8141a;
+  --red-bright: #f02a2f;
+  --red-lamp: #ff5b4d;
+  --white: #ffffff;
+  --white-faint: rgb(255 255 255 / 0.13);
+  --white-dim: rgb(255 255 255 / 0.3);
+  --paper: #f4f7fa;
+  --ink: #14181c;
+  --ink-soft: #505c67;
+  --rule: #c5ced6;
+  --asphalt: #2b2f33;
+  --cover: rgb(20 24 28 / 0.5);
+  --panel: #1a1d20;
+  --panel-clear: rgb(26 29 32 / 0.86);
+  --panel-key: #34393e;
+  --key-edge: rgb(0 0 0 / 0.2);
+  --panel-soft: #b4bdc5;
+  --lamp: #2fdc85;
+  --amber: #ffab1a;
+  --steel: linear-gradient(90deg, #5f676e, #b9c1c7 38%, #8b949b 60%, #596168);
+
+  --map-grass: #4c5f2e;
+  --map-road: #8a9197;
+  --map-roof: #cfd6dc;
+  --map-ahead: #5fb0ff;
+  --map-back: #ffa51f;
+  --map-car: #ffffff;
+  --map-route: #14181c;
+  --map-spot: #14181c;
+  --map-spot-text: #ffffff;
+  --map-now: #0a56a3;
+  --map-done: #00784a;
+  --map-fault: #c8141a;
+
+  --sign: 'Sofia Sans Condensed Variable', 'Arial Narrow', sans-serif;
+  --text: 'Sofia Sans Variable', system-ui, sans-serif;
+  --edge: 20px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  color: var(--ink);
+  background: var(--asphalt);
+  font: 400 17px/1.4 var(--text);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+h1,
+h2,
+p,
+ol,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#view {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.icon,
+.icon svg {
+  display: block;
+  width: 1.5em;
+  height: 1.5em;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 0 0.42em 1px;
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: inset 0 -2px 0 var(--key-edge);
+  font: 600 14px/1.6 var(--text);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- заставка и шторка */
+
+.loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 26px;
+  padding: 24px;
+  color: var(--white);
+  background: var(--asphalt);
+  text-align: center;
+  transition: opacity 0.45s;
+}
+
+.loading b {
+  font: 700 clamp(56px, 11vw, 120px)/1 var(--sign);
+}
+
+.loading p {
+  max-width: 32em;
+  color: var(--panel-soft);
+}
+
+.loading.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading.failed .dashes {
+  display: none;
+}
+
+.loading.failed p {
+  color: var(--white);
+}
+
+.dashes {
+  display: flex;
+  gap: clamp(8px, 1.6vw, 18px);
+}
+
+.dashes i {
+  width: clamp(14px, 3.4vw, 42px);
+  height: 7px;
+  background: var(--white-faint);
+}
+
+.dashes i.on {
+  background: var(--white);
+}
+
+.shade {
+  position: fixed;
+  inset: 0;
+  background: var(--asphalt);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.shade.on {
+  opacity: 1;
+  transition-duration: 0.15s;
+}
+
+/* ---------------------------------------------------------------- меню: щиты на стойках */
+
+.menu {
+  position: fixed;
+  right: clamp(20px, 4.4vw, 84px);
+  bottom: 0;
+  width: clamp(340px, 30vw, 430px);
+}
+
+.menu h1,
+.menu .lead {
+  /* название стоит на холме, здесь оно только для чтения вслух */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.signpost {
+  position: relative;
+  display: grid;
+  gap: 9px;
+  padding-bottom: clamp(20px, 5vh, 52px);
+}
+
+.signpost::before,
+.signpost::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -12px;
+  bottom: 0;
+  width: 12px;
+  border-radius: 6px 6px 0 0;
+  background: var(--steel);
+}
+
+.signpost::before {
+  left: 15%;
+}
+
+.signpost::after {
+  right: 15%;
+}
+
+.plate {
+  position: relative;
+  padding: clamp(11px, 2vh, 17px) 26px clamp(12px, 2.1vh, 18px);
+  border-radius: 12px;
+  text-align: left;
+  transition: filter 0.12s;
+}
+
+.plate::before,
+.board::before,
+.about::before,
+.alarm::before,
+.toast.fine::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.plate b {
+  display: block;
+  font: 700 clamp(28px, 4.4vh, 40px)/1.05 var(--sign);
+}
+
+.plate span {
+  font-size: clamp(15px, 2vh, 17px);
+}
+
+.plate.green {
+  color: var(--white);
+  background: var(--green);
+}
+
+.plate.blue {
+  color: var(--white);
+  background: var(--blue);
+}
+
+.plate.white {
+  color: var(--ink);
+  background: var(--white);
+}
+
+/* светоотражающая плёнка: щит под лучом фар становится ярче */
+.plate:hover {
+  filter: brightness(1.16);
+}
+
+.plate.white:hover {
+  filter: brightness(0.93);
+}
+
+.plate:active {
+  filter: brightness(0.9);
+}
+
+.tools,
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.toggle {
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--white);
+  font-size: 15px;
+}
+
+.toggle:hover {
+  background: var(--paper);
+}
+
+.toggle .icon {
+  font-size: 14px;
+}
+
+.toggle[aria-pressed='false'] {
+  color: var(--ink-soft);
+  background: var(--rule);
+  text-decoration: line-through;
+}
+
+/* ---------------------------------------------------------------- кнопки на листах и щитах */
+
+.main,
+.second,
+.quiet {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.main {
+  color: var(--white);
+  background: var(--green);
+}
+
+.second {
+  color: var(--blue);
+  background: var(--white);
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+
+.quiet {
+  padding: 0 12px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.main:hover {
+  filter: brightness(1.14);
+}
+
+.second:hover {
+  color: var(--white);
+  background: var(--blue);
+}
+
+.quiet:hover {
+  text-decoration-thickness: 2px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---------------------------------------------------------------- список упражнений */
+
+.training .list {
+  position: fixed;
+  top: var(--edge);
+  bottom: var(--edge);
+  left: var(--edge);
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  padding: 22px 14px 10px;
+  border-radius: 14px;
+  color: var(--white);
+  background: var(--panel);
+}
+
+.training h1 {
+  padding: 0 12px 12px;
+  font: 700 40px/1 var(--sign);
+}
+
+.rows {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 2px;
+  overflow: auto;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: clamp(42px, 6.4vh, 56px);
+  padding: 0 14px 0 12px;
+  border-radius: 9px;
+  text-align: left;
+}
+
+/* номера в белых кругах — как на асфальте перед упражнением */
+.row b {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--panel);
+  background: var(--white);
+  font: 700 21px/34px var(--sign);
+  text-align: center;
+}
+
+.row em {
+  color: var(--yellow);
+  font: 600 19px/1 var(--sign);
+}
+
+.row em .icon {
+  color: var(--lamp);
+  font-size: 15px;
+}
+
+.row:hover {
+  background: var(--panel-key);
+}
+
+.row[aria-current='true'] {
+  background: var(--blue);
+  box-shadow: inset 0 0 0 2px var(--white);
+}
+
+.row:focus-visible {
+  outline-offset: -3px;
+}
+
+.training .foot {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+}
+
+.about {
+  position: fixed;
+  right: var(--edge);
+  bottom: var(--edge);
+  left: calc(380px + var(--edge) * 2);
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 24px 28px 26px;
+  border-radius: 14px;
+  color: var(--white);
+  background: var(--blue);
+}
+
+.about h2 {
+  margin-bottom: 8px;
+  font: 700 34px/1.05 var(--sign);
+}
+
+.about .best {
+  margin-top: 6px;
+  color: var(--yellow);
+}
+
+.about .best:empty {
+  display: none;
+}
+
+.about .actions {
+  margin-top: 18px;
+}
+
+.about .second {
+  box-shadow: none;
+}
+
+.about .second:hover {
+  color: var(--blue);
+  background: var(--paper);
+}
+
+/* ---------------------------------------------------------------- листы: пауза, управление, результат */
+
+.cover {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 16px;
+  background: var(--cover);
+}
+
+.sheet {
+  position: relative;
+  width: min(100%, 480px);
+  padding: 30px 32px 28px;
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+.sheet h1 {
+  font: 700 40px/1.05 var(--sign);
+}
+
+.sheet > .actions {
+  margin-top: 24px;
+}
+
+.stack {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0 22px;
+}
+
+.pause-box {
+  width: min(100%, 380px);
+}
+
+.sheet .toggle {
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.sheet.keys {
+  width: min(100%, 760px);
+}
+
+.keys dl {
+  margin: 18px 0 16px;
+  columns: 2;
+  column-gap: 40px;
+}
+
+.keys dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  border-bottom: 1px solid var(--rule);
+  break-inside: avoid;
+}
+
+.keys dd {
+  display: flex;
+  gap: 4px;
+}
+
+.gestures {
+  margin-top: 14px;
+}
+
+.gestures li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.gestures b {
+  display: block;
+}
+
+.keys kbd,
+.sheet kbd {
+  box-shadow: inset 0 0 0 1px var(--rule), inset 0 -3px 0 var(--rule);
+}
+
+.sheet.result {
+  width: min(100%, 700px);
+}
+
+.sheet header {
+  position: relative;
+  padding-right: 210px;
+}
+
+.sheet.lesson {
+  width: min(100%, 600px);
+}
+
+.lesson header:not(:has(.stamp)) {
+  padding-right: 0;
+}
+
+.lesson p {
+  margin-top: 8px;
+}
+
+.sheet table {
+  width: 100%;
+  margin-top: 20px;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.sheet th,
+.sheet td {
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.sheet thead th {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.sheet tbody th {
+  width: 44px;
+  font: 700 19px/1.1 var(--sign);
+  text-align: center;
+}
+
+.sheet .sum {
+  width: 72px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet td li {
+  display: flex;
+  gap: 8px;
+  color: var(--red);
+  font-size: 15px;
+}
+
+.sheet .missed {
+  color: var(--ink-soft);
+}
+
+.errors {
+  margin-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+
+.errors li {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.errors b {
+  color: var(--red);
+  font: 700 26px/1 var(--sign);
+}
+
+/* печать на экзаменационном листе */
+.stamp {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  padding: 7px 18px 6px;
+  border: 4px solid currentColor;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 4px currentColor;
+  font: 800 38px/1 var(--sign);
+  text-transform: uppercase;
+  transform: rotate(-9deg);
+  mix-blend-mode: multiply;
+  animation: stamp 0.24s 0.2s cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
+}
+
+.stamp.yes {
+  color: var(--green);
+}
+
+.stamp.no {
+  color: var(--red);
+}
+
+.lesson .stamp {
+  font-size: 28px;
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-3deg) scale(2.1);
+  }
+}
+
+/* ---------------------------------------------------------------- езда */
+
+.hud {
+  position: fixed;
+  inset: 0;
+  color: var(--white);
+  pointer-events: none;
+}
+
+.hud button {
+  pointer-events: auto;
+}
+
+.board {
+  position: absolute;
+  top: var(--edge);
+  left: var(--edge);
+  width: 336px;
+  padding: 19px 22px 20px;
+  border-radius: 12px;
+  background: var(--blue);
+}
+
+.board h2 {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font: 700 25px/1.05 var(--sign);
+}
+
+.board h2 b {
+  font-size: 50px;
+  line-height: 0.9;
+}
+
+.steps {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: start;
+  gap: 0 10px;
+  opacity: 0.8;
+}
+
+.steps .now {
+  font-weight: 650;
+  opacity: 1;
+}
+
+.steps .mark {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.steps .now .mark {
+  border-width: 5px;
+}
+
+.steps .done .mark,
+.steps .bad .mark {
+  display: grid;
+  place-items: center;
+  border: 0;
+  color: var(--blue);
+  background: var(--white);
+  font-size: 10px;
+}
+
+.steps .bad {
+  color: var(--yellow);
+  opacity: 1;
+}
+
+.steps .bad .mark {
+  color: var(--ink);
+  background: var(--yellow);
+}
+
+.steps .note .mark {
+  visibility: hidden;
+}
+
+.steps .hold {
+  grid-column: 2 / -1;
+  height: 6px;
+  margin-top: 6px;
+  background: linear-gradient(var(--white), var(--white)) no-repeat 0 / calc(var(--done) * 100%) 100% var(--white-dim);
+}
+
+/* ход экзамена: те же круги с номерами, что на асфальте */
+.route {
+  position: absolute;
+  top: calc(var(--edge) + 6px);
+  left: 50%;
+  display: flex;
+  gap: 9px;
+  transform: translateX(-50%);
+}
+
+.route li {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--white);
+  background: var(--panel);
+  font: 700 18px/30px var(--sign);
+  text-align: center;
+}
+
+.route .now {
+  color: var(--panel);
+  background: var(--white);
+  box-shadow: 0 0 0 4px var(--blue);
+}
+
+.route .clean {
+  background: var(--green);
+}
+
+.route .fined {
+  color: var(--ink);
+  background: var(--yellow);
+}
+
+.route .fault {
+  background: var(--red);
+}
+
+.hud:not([data-mode='exam']) .route,
+.hud:not([data-mode='exam']) .clock,
+.hud[data-mode='free'] :is(.board, .points) {
+  display: none;
+}
+
+.top {
+  position: absolute;
+  top: var(--edge);
+  right: var(--edge);
+  display: flex;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.points {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 8px 16px 0;
+}
+
+.points b,
+.clock {
+  font: 700 28px/36px var(--sign);
+  font-variant-numeric: tabular-nums;
+}
+
+.points span {
+  color: var(--panel-soft);
+  font-size: 15px;
+}
+
+.bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--panel-key);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--yellow);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.3s;
+}
+
+.points[data-level='many'] b {
+  color: var(--amber);
+}
+
+.points[data-level='many'] .bar i {
+  background: var(--red);
+}
+
+.clock {
+  padding: 8px 16px;
+}
+
+.top > * + * {
+  border-left: 1px solid var(--panel-key);
+}
+
+.clock.late {
+  color: var(--amber);
+}
+
+.pause {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  min-height: 52px;
+}
+
+.hud .pause:hover,
+.dash button:hover {
+  background: var(--panel-key);
+}
+
+.hud button:focus-visible {
+  outline-offset: -4px;
+}
+
+.map {
+  position: absolute;
+  bottom: var(--edge);
+  left: var(--edge);
+  width: 236px;
+  aspect-ratio: 216 / 154;
+  border: 3px solid var(--panel);
+  border-radius: 12px;
+}
+
+/* ---------------------------------------------------------------- сообщения */
+
+.toasts {
+  position: absolute;
+  top: calc(var(--edge) + 60px);
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(440px, calc(100% - 24px));
+  transform: translateX(-50%);
+}
+
+.toast {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 20px 12px;
+  border-radius: 10px;
+  color: var(--white);
+  background: var(--panel);
+  line-height: 1.25;
+  animation: arrive 0.18s ease-out;
+  transition: opacity 0.2s;
+}
+
+.toast.fine {
+  padding: 15px 24px 16px;
+  color: var(--ink);
+  background: var(--yellow);
+  font-weight: 550;
+}
+
+.toast.fine b {
+  font: 800 36px/0.9 var(--sign);
+}
+
+.toast.good {
+  background: var(--green);
+}
+
+.toast.gone {
+  opacity: 0;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+.alarm {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  display: grid;
+  padding: 20px 40px 22px;
+  border-radius: 14px;
+  background: var(--red);
+  text-align: center;
+  transform: translateX(-50%);
+  animation: pulse 0.9s infinite alternate ease-in-out;
+}
+
+.alarm b {
+  font: 800 clamp(34px, 5vw, 56px)/1 var(--sign);
+}
+
+@keyframes pulse {
+  to {
+    background: var(--red-bright);
+  }
+}
+
+.demo {
+  align-self: center;
+  padding: 0 16px;
+  font-weight: 600;
+}
+
+.hud:not(.showing) .demo,
+.hud.showing .points {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- приборы */
+
+.mirror {
+  position: absolute;
+  top: 42%;
+  right: 0;
+  width: clamp(150px, 19vw, 270px);
+  aspect-ratio: 384 / 236;
+  border: solid var(--panel);
+  border-width: 7px 0 7px 9px;
+  border-radius: 8px 0 0 8px;
+}
+
+.hud:not([data-view='cabin']) .mirror {
+  display: none;
+}
+
+.dash {
+  position: absolute;
+  bottom: var(--edge);
+  left: 50%;
+  display: flex;
+  align-items: stretch;
+  border-radius: 14px;
+  background: var(--panel);
+  transform: translateX(-50%);
+}
+
+.dash > div {
+  display: flex;
+  align-items: center;
+  padding: 6px;
+}
+
+.dash > div + div {
+  border-left: 1px solid var(--panel-key);
+}
+
+.dash button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  min-width: 46px;
+  height: 66px;
+  border-radius: 9px;
+  color: var(--panel-soft);
+}
+
+.dash kbd {
+  min-width: 20px;
+  padding: 0 5px;
+  color: var(--panel-soft);
+  background: var(--panel-key);
+  box-shadow: none;
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.dash kbd:empty {
+  background: none;
+}
+
+.gauge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+}
+
+.speed {
+  display: grid;
+  width: 58px;
+  text-align: center;
+}
+
+.speed b {
+  font: 700 46px/42px var(--sign);
+  font-variant-numeric: tabular-nums;
+}
+
+.speed span {
+  color: var(--panel-soft);
+  font-size: 13px;
+  line-height: 15px;
+}
+
+.limit {
+  width: 38px;
+  height: 38px;
+  border: 5px solid var(--red);
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--white);
+  font: 700 18px/28px var(--sign);
+  text-align: center;
+  transition: transform 0.15s;
+}
+
+.fast .speed b {
+  color: var(--amber);
+}
+
+.fast .limit {
+  transform: scale(1.35);
+}
+
+.gears button {
+  min-width: 38px;
+  font: 700 24px/1 var(--sign);
+}
+
+.gears .on {
+  color: var(--ink);
+  background: var(--white);
+}
+
+.gears .on:hover {
+  background: var(--white);
+}
+
+.gears .on kbd {
+  color: var(--ink);
+  background: var(--rule);
+}
+
+.gears .on kbd:empty {
+  background: none;
+}
+
+.tell.left.on,
+.tell.right.on {
+  color: var(--lamp);
+}
+
+.tell.hazard.on,
+.tell.handbrake.on {
+  color: var(--red-lamp);
+}
+
+.tell.warn {
+  color: var(--amber);
+}
+
+.touch {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- сенсорный экран */
+
+.touching .dash kbd,
+.touching .steps kbd,
+.touching .toast kbd {
+  display: none;
+}
+
+.touching .touch {
+  position: absolute;
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: calc(14px + env(safe-area-inset-left));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.wheel {
+  width: 156px;
+  height: 156px;
+  border-radius: 50%;
+  color: var(--panel-clear);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.pedals {
+  display: flex;
+  gap: 10px;
+}
+
+.pedal {
+  display: grid;
+  place-items: end center;
+  width: 74px;
+  height: 132px;
+  padding-bottom: 10px;
+  border: 3px solid var(--panel-soft);
+  border-radius: 12px;
+  background: linear-gradient(0deg, var(--fill), var(--fill)) no-repeat 0 100% / 100% calc(var(--push, 0) * 100%) var(--panel-clear);
+  font-weight: 600;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.pedal.gas {
+  --fill: var(--green);
+}
+
+.pedal.brake {
+  --fill: var(--red);
+}
+
+.touching .dash {
+  bottom: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 350px;
+}
+
+.touching .dash > div {
+  padding: 4px;
+}
+
+.touching .dash > .tells {
+  justify-content: space-around;
+  width: 100%;
+  border-top: 1px solid var(--panel-key);
+  border-left: 0;
+}
+
+.touching .dash button {
+  height: 44px;
+}
+
+.touching .gears button {
+  min-width: 36px;
+}
+
+.touching .speed {
+  width: 46px;
+}
+
+.touching .speed b {
+  font-size: 36px;
+  line-height: 30px;
+}
+
+.touching .gauge {
+  gap: 4px;
+  padding: 0;
+}
+
+.touching .limit {
+  width: 32px;
+  height: 32px;
+  border-width: 4px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* ---------------------------------------------------------------- узкие и низкие экраны */
+
+@media (max-width: 1180px), (max-height: 560px) {
+  .route {
+    display: none;
+  }
+
+  .map {
+    bottom: calc(var(--edge) + 98px);
+    width: 180px;
+  }
+
+  /* сообщения встают правее щита с заданием */
+  .toasts,
+  .alarm {
+    left: calc(50% + 78px);
+    width: min(440px, 100% - 580px);
+  }
+
+  .alarm {
+    padding: 18px 20px 20px;
+  }
+
+  .alarm b {
+    font-size: clamp(28px, 4vw, 44px);
+  }
+
+  .mirror {
+    top: 48%;
+  }
+}
+
+@media (max-height: 560px) {
+  :root {
+    --edge: 10px;
+  }
+
+  .board {
+    width: 290px;
+    padding: 14px 18px 15px;
+  }
+
+  .board h2 {
+    font-size: 21px;
+  }
+
+  .board h2 b {
+    font-size: 34px;
+  }
+
+  .steps li:not(.now, .note, .bad:last-child) {
+    display: none;
+  }
+
+  .steps {
+    margin-top: 8px;
+  }
+
+  .map {
+    top: calc(var(--edge) + 62px);
+    right: var(--edge);
+    bottom: auto;
+    left: auto;
+    width: 130px;
+  }
+
+  .mirror {
+    top: calc(var(--edge) + 62px);
+    width: 172px;
+  }
+
+  .menu {
+    width: 340px;
+  }
+
+  .training .list {
+    top: auto;
+    width: 300px;
+    padding: 10px 8px 2px;
+  }
+
+  .about {
+    left: calc(300px + var(--edge) * 2);
+    padding: 16px 20px 18px;
+  }
+
+  .about h2 {
+    font-size: 26px;
+  }
+
+  .about p {
+    font-size: 15px;
+  }
+
+  .signpost {
+    gap: 6px;
+  }
+
+  .toasts {
+    top: 70px;
+  }
+
+  .sheet {
+    padding: 18px 24px 20px;
+  }
+
+  .sheet h1 {
+    font-size: 30px;
+  }
+
+  .pause-box {
+    width: min(100%, 560px);
+  }
+
+  .stack {
+    grid-template-columns: 1fr 1fr;
+    margin: 14px 0 16px;
+  }
+
+  .gestures {
+    margin-top: 4px;
+    columns: 2;
+    column-gap: 32px;
+  }
+
+  .gestures li {
+    break-inside: avoid;
+  }
+
+  .sheet > .actions {
+    margin-top: 16px;
+  }
+}
+
+/* на телефоне от списка упражнений остаются только номера, а в салоне зеркало занимает место плана */
+@media (max-height: 560px), (max-aspect-ratio: 1/1) {
+  .hud[data-view='cabin'] .map {
+    visibility: hidden;
+  }
+
+  .training .list h1,
+  .row span,
+  .row em {
+    display: none;
+  }
+
+  .rows {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .row {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    min-height: 48px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --edge: 12px;
+  }
+
+  .sheet {
+    padding: 24px 20px 22px;
+  }
+
+  .sheet h1 {
+    font-size: 34px;
+  }
+
+  .keys dl {
+    columns: 1;
+  }
+
+  .keys dl div {
+    min-height: 32px;
+  }
+
+  .sheet header {
+    padding-right: 0;
+  }
+
+  .stamp {
+    position: static;
+    display: inline-block;
+    margin: 14px 0 4px 4px;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .menu {
+    right: 0;
+    left: 0;
+    width: min(100% - 32px, 460px);
+    margin: 0 auto;
+  }
+
+  .top {
+    left: var(--edge);
+  }
+
+  .points,
+  .demo {
+    flex: 1;
+  }
+
+  .top .pause {
+    margin-left: auto;
+  }
+
+  .board {
+    top: calc(var(--edge) + 62px);
+    right: var(--edge);
+    width: auto;
+    padding: 14px 18px 15px;
+  }
+
+  .board h2 {
+    font-size: 22px;
+  }
+
+  .board h2 b {
+    font-size: 34px;
+  }
+
+  .steps li:not(.now, .note, .bad) {
+    display: none;
+  }
+
+  .steps {
+    margin-top: 8px;
+  }
+
+  .map {
+    top: calc(var(--edge) + 196px);
+    right: var(--edge);
+    bottom: auto;
+    left: auto;
+    width: clamp(118px, 24vw, 200px);
+  }
+
+  .mirror {
+    top: calc(var(--edge) + 196px);
+    width: clamp(130px, 24vw + 12px, 212px);
+  }
+
+  .toasts {
+    top: calc(var(--edge) + 196px);
+    left: var(--edge);
+    justify-items: start;
+    width: calc(100% - var(--edge) * 3 - clamp(118px, 24vw, 200px));
+    transform: none;
+  }
+
+  .toast {
+    padding: 10px 14px 11px;
+    font-size: 16px;
+  }
+
+  .alarm {
+    top: 36%;
+    left: 50%;
+    width: min(100% - 24px, 440px);
+  }
+
+  .touching .dash {
+    bottom: calc(190px + env(safe-area-inset-bottom));
+  }
+
+  .training .list {
+    top: auto;
+    right: var(--edge);
+    bottom: var(--edge);
+    width: auto;
+    padding: 12px 8px 4px;
+  }
+
+  .about {
+    right: var(--edge);
+    bottom: calc(var(--edge) + 188px);
+    left: var(--edge);
+    padding: 20px 22px;
+  }
+
+  .about h2 {
+    font-size: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
