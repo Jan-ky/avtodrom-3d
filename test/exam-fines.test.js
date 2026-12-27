@@ -29,6 +29,18 @@ for (const [name, n, habits, codes] of cases) {
   });
 }
 
+test('уехал с включённой аварийкой, не дождавшись конца сигнала, — 10 баллов', () => {
+  let gone = false;
+  const { codes } = train(9, {}, {
+    limit: 60,
+    each: (w, pilot, input) => {
+      gone ||= w.car.hazard;
+      if (gone) pilot.update = () => Object.assign(input, { throttle: 0.7, brake: 0, steer: 0 });
+    },
+  });
+  assert.deepEqual(codes, ['9.2']);
+});
+
 test('на красный — 100 баллов, экзамен окончен', () => {
   // держим поперечному направлению зелёный
   const { exam, codes } = drive({}, { redLight: true }, { each: (w) => w.exam.current === 3 && !w.exam.st.entered && w.lights.reset('ew', 2) });

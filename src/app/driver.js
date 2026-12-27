@@ -18,12 +18,15 @@ export class Driver {
   reset() {
     this.input = { throttle: 0, brake: 1, steer: 0, handbrake: false };
     this.parked = true; // стоим на тормозе, пока водитель не тронул педали
+    this.touch.handbrake = false;
     this.release();
   }
 
-  release() {
+  /** Отпустить всё, что нажато. Ручник остаётся как был, стоящая машина — на тормозе: после паузы она не покатится. */
+  release(car) {
     this.held.clear();
-    Object.assign(this.touch, { steer: null, gas: 0, brake: 0, handbrake: false });
+    Object.assign(this.touch, { steer: null, gas: 0, brake: 0 });
+    if (car && Math.abs(car.v) < 0.1) this.parked = true;
   }
 
   /** Возвращает true, если клавиша относится к вождению. */

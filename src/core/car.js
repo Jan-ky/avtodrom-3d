@@ -4,7 +4,7 @@
 
 import { CAR } from './config.js';
 import { approach, box, boxVsBox, boxVsCircle, clamp, wrapAngle } from './geom.js';
-import { groundHeight, onHill, onRoad } from './track.js';
+import { groundHeight, onHill, onPavement } from './track.js';
 
 const G = 9.81;
 const P_MAX = 52000; // Вт
@@ -45,6 +45,7 @@ export class Car {
     this.z = groundHeight(x, y);
     this.travel = 0; // пройденный путь, со знаком
     this.offroad = false;
+    this.impact = 0; // сила последнего удара, м/с
     this.signalArmed = false;
     if (ready) this.brake = 1; // стоим на тормозе, пока водитель не тронется
   }
@@ -87,7 +88,9 @@ export class Car {
 
   shift(gear) {
     if (gear === this.gear) return true;
-    if (Math.abs(this.v) > 0.4) return false; // на ходу коробка не переключится
+    // на ходу можно включить нейтраль и вернуться с неё, а против движения и «P» — только стоя
+    const against = { P: Math.abs(this.v), R: this.v, N: 0, D: -this.v }[gear];
+    if (against > 0.4) return false;
     this.gear = gear;
     return true;
   }
@@ -98,6 +101,7 @@ export class Car {
   }
 
   update(dt, input) {
+    if (!(dt > 0)) return; // два кадра с одинаковым временем: делить на ноль нельзя
     // педали и руль доходят до нужного положения не мгновенно
     this.throttle = clamp(input.throttle, 0, 1);
     this.brake = clamp(input.brake, 0, 1);
@@ -147,7 +151,7 @@ export class Car {
     this.travel += ds;
     this.bend = bend;
 
-    this.offroad = this.wheels().some((w) => !onRoad(w));
+    this.offroad = this.wheels().some((w) => !onPavement(w));
     this.z = groundHeight(this.x, this.y);
 
     // поворотник сам выключается, когда руль возвращается после поворота
@@ -172,19 +176,22 @@ export class Car {
         const hit = o.kind === 'circle' ? boxVsCircle(me, o) : boxVsBox(me, o);
         if (!hit) continue;
         if (!hits.includes(o)) hits.push(o);
-        if (o.soft) continue;
-        this.x += hit.nx * hit.depth;
-        this.y += hit.ny * hit.depth;
-        const into = Math.cos(this.angle) * hit.nx + Math.sin(this.angle) * hit.ny;
-        if (this.v * into < 0) {
-          this.impact = Math.abs(this.v * into);
-          this.v *= 1 - Math.min(1, Math.abs(into) * 1.4);
-        }
+        this.bump(hit);
         moved = true;
         break;
       }
       if (!moved) break;
     }
     return hits;
+  }
+
+  /** Вытолкнуть машину из препятствия и погасить скорость в его сторону. */
+  bump({ nx, ny, depth }) {
+    this.x += nx * depth;
+    this.y += ny * depth;
+    const into = Math.cos(this.angle) * nx + Math.sin(this.angle) * ny;
+    if (this.v * into >= 0) return;
+    this.impact = Math.abs(this.v * into);
+    this.v *= 1 - Math.min(1, Math.abs(into) * 1.4);
   }
 }

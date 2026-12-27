@@ -18,6 +18,7 @@ export class Guide {
   }
 
   update(car, exam) {
+    this.catchUp(exam);
     const leg = LEGS[this.leg];
     const next = LEGS[this.leg + 1];
     // ищем рядом с прошлым местом; далеко уехали — по всему участку
@@ -35,8 +36,16 @@ export class Guide {
       // дальше задним ходом: ждём, пока водитель включит его в нужном месте
       if (car.gear === 'R' && left < 6 && dist(car, leg.path.at(leg.path.length)) < 7) this.go();
     } else {
-      const parked = exam?.st.parked || (exam && exam.next > leg.ex);
-      if (car.gear === 'D' && (parked || left < 0.8)) this.go();
+      if (car.gear === 'D' && (exam?.st.parked || left < 0.8)) this.go();
+    }
+  }
+
+  /** Упражнение с карманом закончено, а задним ходом водитель не заезжал: ведём его дальше, а не обратно. */
+  catchUp(exam) {
+    while (this.leg < LEGS.length - 1) {
+      const back = [LEGS[this.leg], LEGS[this.leg + 1]].find((l) => l.gear === 'R');
+      if (!back || !exam?.results[back.ex]) return;
+      this.go();
     }
   }
 

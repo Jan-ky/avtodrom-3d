@@ -411,7 +411,7 @@ function plaza(put, noise, asphalt) {
   put(mesh(flat(rect(x0, y0, x1 + 0.2, y1), CURB + 0.004), paving));
   put(mesh(flat(rect(LOT.x0, LOT.y0, LOT.x1, LOT.y1), CURB + 0.004), asphalt));
   // проезд от дороги к стоянке
-  put(mesh(flat(rect(ROAD.east + ROAD.half + 0.16, LOT.y1 - 4.4, LOT.x0 + 0.1, LOT.y1 - 0.2), CURB + 0.004), asphalt));
+  put(mesh(flat(rect(LOT.entry.x0 + 0.16, LOT.entry.y0, LOT.entry.x1, LOT.entry.y1), CURB + 0.004), asphalt));
 }
 
 // ---------------------------------------------------------------- разметка

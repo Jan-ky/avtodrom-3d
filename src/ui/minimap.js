@@ -60,7 +60,7 @@ export class Minimap {
     c.fillStyle = color.road;
     this.trace(c, OUTER.poly, true);
     c.fill();
-    c.fillRect(this.x(LOT.x0 - 6), this.y(LOT.y1), (LOT.x1 - LOT.x0 + 6) * this.k, (LOT.y1 - LOT.y0) * this.k);
+    for (const r of [LOT, LOT.entry]) c.fillRect(this.x(r.x0), this.y(r.y1), (r.x1 - r.x0) * this.k, (r.y1 - r.y0) * this.k);
     c.fillStyle = color.grass;
     for (const island of ISLANDS) {
       this.trace(c, island.poly, true);

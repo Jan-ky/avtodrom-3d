@@ -10,7 +10,9 @@ const url = (name) => `${import.meta.env.BASE_URL}models/${name}`;
 
 export async function loadModels() {
   const loader = new GLTFLoader();
-  const [car, dummy] = await Promise.all(['car.glb', 'dummy.glb'].map((n) => loader.loadAsync(url(n))));
+  // связь на телефоне бывает рваной: один обрыв — не повод сдаваться
+  const load = (name) => loader.loadAsync(url(name)).catch(() => loader.loadAsync(url(name)));
+  const [car, dummy] = await Promise.all(['car.glb', 'dummy.glb'].map(load));
   return { car: car.scene, dummy: dummy.scene };
 }
 

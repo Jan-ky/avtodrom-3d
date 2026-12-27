@@ -2,15 +2,16 @@
 // остальные браузер озвучивает через интернет.
 
 export class Voice {
-  constructor(on, onReady = () => {}) {
+  constructor(on) {
     this.on = on;
+    this.onReady = () => {}; // голоса браузер находит не сразу
     this.voice = null;
     this.synth = window.speechSynthesis;
     if (!this.synth) return;
     const pick = () => {
       if (this.voice) return;
       this.voice = this.synth.getVoices().find((v) => v.lang.toLowerCase().startsWith('ru') && v.localService) ?? null;
-      if (this.voice) onReady();
+      if (this.voice) this.onReady();
     };
     pick();
     this.synth.addEventListener?.('voiceschanged', pick);

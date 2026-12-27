@@ -149,12 +149,15 @@ export class Screens {
     this.app = app;
     this.root = h('div.screens');
     this.name = null;
+    this.pressed = new Set(); // клавиши, нажатые уже на этом экране
   }
 
   open(name, data) {
     const el = BUILD[name](this.app, data);
     this.root.replaceChildren(el);
     this.root.dataset.name = this.name = name;
+    this.data = data;
+    this.pressed.clear();
     // в меню рамку выбора не показываем, пока игрок сам не взялся за клавиатуру
     if (name !== 'menu') (el.focusOn ?? el.querySelector('button'))?.focus({ preventScroll: true });
   }
@@ -162,6 +165,20 @@ export class Screens {
   close() {
     this.root.replaceChildren();
     this.name = null;
+  }
+
+  /** Перерисовать экран, если он открыт: появилась новая настройка. */
+  refresh(...names) {
+    if (names.includes(this.name)) this.open(this.name, this.data);
+  }
+
+  /**
+   * Клавишу держали ещё за рулём, когда экран открылся: ручник (пробел) не должен нажать здесь кнопку,
+   * а стрелка — увести выбор. Такая клавиша заработает, когда её отпустят и нажмут снова.
+   */
+  stale(event) {
+    if (event.type === 'keydown' && !event.repeat) this.pressed.add(event.code);
+    return !this.pressed.has(event.code);
   }
 
   /** Стрелки переходят по кнопкам, как в обычных играх. */
@@ -187,9 +204,12 @@ export class Loading {
     this.dashes.forEach((d, i) => d.classList.toggle('on', i < share * this.dashes.length));
   }
 
-  fail() {
+  /** offline — видеокарта в порядке, но не скачались файлы площадки. */
+  fail(offline) {
     this.root.classList.add('failed');
-    this.note.textContent = 'Не получилось запустить 3D. Включите в браузере аппаратное ускорение и обновите страницу или откройте автодром в Chrome, Edge или Firefox.';
+    this.note.textContent = offline
+      ? 'Не получилось скачать площадку. Проверьте интернет и обновите страницу.'
+      : 'Не получилось запустить 3D. Включите в браузере аппаратное ускорение и обновите страницу или откройте автодром в Chrome, Edge или Firefox.';
   }
 
   finish() {

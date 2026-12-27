@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import {
   BUILDING, CONES, CURB, FENCE, LAMPS, LIGHT_POSTS, LOT, RAIL, SIGNS, START_LIGHT, WAGON,
+  groundHeight,
 } from '../core/track.js';
 import { railTop } from './ground.js';
 import { at, Builder, crisp, mesh } from './kit.js';
@@ -425,7 +426,7 @@ export function buildCones() {
         // падает по ходу толчка
         axis.set(-Math.sin(a), 0, -Math.cos(a));
         q.setFromAxisAngle(axis, c.down * 1.38);
-        m.setMatrixAt(i, M.compose(at(c.x, c.y, 0.125 + c.down * 0.1), q, one));
+        m.setMatrixAt(i, M.compose(at(c.x, c.y, groundHeight(c.x, c.y) + 0.005 + c.down * 0.1), q, one));
       });
       m.instanceMatrix.needsUpdate = true;
     },

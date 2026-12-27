@@ -48,19 +48,39 @@ export const PENALTIES = {
 };
 
 const step = (text, done, extra) => ({ text, done: !!done, ...extra });
-const holdStep = (text, stop, done) => step(text, done, { progress: stop && !done ? Math.min(1, stop.t / RULES.hold) : undefined });
+const holdStep = (text, { stop, go, early, missed }) => {
+  const done = go || stop?.t >= RULES.hold;
+  return step(text, done, { bad: early || missed, progress: stop && !done ? stop.t / RULES.hold : undefined });
+};
 
-/** Общая часть упражнений «остановиться и постоять 3 секунды». */
-function holding(x, dt, codes) {
+/**
+ * Общая часть упражнений «остановиться и постоять 3 секунды»: zone — машина там, где надо стоять,
+ * line — ворота, за которыми останавливаться поздно. Остановился рано и подъехал ближе — не ошибка,
+ * отсчёт просто начинается заново.
+ */
+function holding(x, dt, zone, line, codes) {
   const { st, car } = x;
-  if (!st.stop || st.go) return;
-  st.stop.t += dt;
-  if (car.travel - st.stop.at > 0.15) {
-    st.go = true;
-    if (st.stop.t < RULES.hold) x.fine(codes.early);
-  } else if (codes.late && st.stop.t > RULES.holdMax && !st.late) {
-    st.late = true;
-    x.fine(codes.late);
+  if (st.go || st.missed || st.early) return;
+  if (st.stop) {
+    st.stop.t += dt;
+    if (codes.late && st.stop.t > RULES.holdMax && !st.late) {
+      st.late = true;
+      x.fine(codes.late);
+    }
+    if (Math.abs(car.travel - st.stop.at) > 0.15) {
+      if (st.stop.t >= RULES.hold) st.go = true;
+      else st.stop = null;
+      st.short = !st.go;
+    }
+  } else if (x.still && zone) st.stop = { t: 0, at: car.travel };
+  if (st.go || !x.pass(line)) return;
+  if (st.stop?.t >= RULES.hold) st.go = true;
+  else if (st.stop || st.short) {
+    st.early = true;
+    x.fine(codes.early);
+  } else {
+    st.missed = true;
+    x.fine(codes.none);
   }
 }
 
@@ -140,16 +160,10 @@ const EX = {
     gate: 'hillIn',
     update(x, dt) {
       const { st, car } = x;
-      if (!st.stop && !st.missed) {
-        if (x.still && x.nose.x >= HILL.stopFrom && x.tail.x <= HILL.fixFrom) st.stop = { t: 0, at: car.travel };
-        else if (x.pass('hillStop')) {
-          st.missed = true;
-          x.fine('2.1');
-        }
-      }
-      holding(x, dt, { early: '2.2', late: '2.3' });
-      if (st.stop && !st.rolled && x.tail.x > HILL.top) {
-        st.far = Math.max(st.far ?? st.stop.at, car.travel);
+      holding(x, dt, x.nose.x >= HILL.stopFrom && x.tail.x <= HILL.fixFrom, 'hillStop', { none: '2.1', early: '2.2', late: '2.3' });
+      if (st.stop) st.far ??= st.stop.at;
+      if (st.far != null && !st.rolled && x.tail.x > HILL.top) {
+        st.far = Math.max(st.far, car.travel);
         if (st.far - car.travel > RULES.rollback) {
           st.rolled = true;
           x.fine('2.4');
@@ -158,8 +172,8 @@ const EX = {
       if (x.leave('hillOut')) x.finish();
     },
     steps: ({ st }) => [
-      step('Остановитесь на подъёме перед линией «Стоп»', st.stop, { bad: st.missed }),
-      holdStep('Стойте 3 секунды', st.stop, st.go || st.stop?.t >= RULES.hold),
+      step('Остановитесь на подъёме перед линией «Стоп»', st.stop || st.go || st.early, { bad: st.missed }),
+      holdStep('Стойте 3 секунды', st),
       step('Троньтесь без отката и спуститесь', st.go && !st.rolled, { bad: st.rolled }),
     ],
   },
@@ -173,21 +187,14 @@ const EX = {
         return;
       }
       if (nose.y > CROSS.light || nose.x > CROSS.light) return x.skip();
-      if (!st.stop && !st.missed) {
-        const near = nose.x >= -CROSS.zebraFrom && nose.x < -CROSS.zebraFrom + 6;
-        if (x.still && near) st.stop = { t: 0, at: x.car.travel };
-        else if (x.pass('zebra3')) {
-          st.missed = true;
-          x.fine('3.1');
-        }
-      }
-      holding(x, dt, { early: '3.2', late: '3.3' });
+      const near = nose.x >= -CROSS.zebraFrom && nose.x < -CROSS.zebraFrom + 6;
+      holding(x, dt, near, 'zebra3', { none: '3.1', early: '3.2', late: '3.3' });
       if (x.pass('crossOut3')) x.finish();
     },
     steps: ({ st }) => [
       step('Дождитесь зелёного и поверните налево', st.entered, { key: 'left' }),
-      step('Остановитесь перед «зеброй»', st.stop, { bad: st.missed }),
-      holdStep('Стойте 3 секунды, пропустите пешехода', st.stop, st.go || st.stop?.t >= RULES.hold),
+      step('Остановитесь перед «зеброй»', st.stop || st.go || st.early, { bad: st.missed }),
+      holdStep('Стойте 3 секунды, пропустите пешехода', st),
     ],
   },
 
@@ -290,20 +297,13 @@ const EX = {
   8: {
     gate: 'railIn',
     update(x, dt) {
-      const { st, car, nose } = x;
-      if (!st.stop && !st.missed) {
-        if (x.still && nose.x <= RAIL.stop && nose.x > RAIL.stop - 5) st.stop = { t: 0, at: car.travel };
-        else if (x.pass('railStop')) {
-          st.missed = true;
-          x.fine('8.1');
-        }
-      }
-      holding(x, dt, { early: '8.2' });
+      const { nose } = x;
+      holding(x, dt, nose.x <= RAIL.stop && nose.x > RAIL.stop - 5, 'railStop', { none: '8.1', early: '8.2' });
       if (x.pass('railOut')) x.finish();
     },
     steps: ({ st }) => [
-      step('Остановитесь перед линией «Стоп»', st.stop, { bad: st.missed }),
-      holdStep('Стойте 3 секунды', st.stop, st.go || st.stop?.t >= RULES.hold),
+      step('Остановитесь перед линией «Стоп»', st.stop || st.go || st.early, { bad: st.missed }),
+      holdStep('Стойте 3 секунды', st),
       step('Переезжайте пути', false),
     ],
   },
@@ -336,6 +336,13 @@ const EX = {
         if (st.stopT != null && st.hazardT == null) {
           if (car.hazard) st.hazardT = st.t;
           else if (st.t - st.stopT > RULES.emergencyHazard) failOnce();
+        }
+        if (x.pass('alarmOut')) {
+          // проехал упражнение, не дождавшись конца сигнала
+          if (st.hazardT == null) failOnce();
+          if (car.hazard) x.fine('9.2');
+          x.alarm = false;
+          return x.finish();
         }
         const settled = st.hazardT != null && st.t - Math.max(st.hazardT, st.stopT) > 2.2;
         if (settled || st.t > 9) {
@@ -402,8 +409,8 @@ export class Exam {
     this.over = 0;
     this.stillFor = 0;
     this.lostFor = 0;
+    this.clear = 0; // сколько секунд все колёса снова на дороге
     this.st = {};
-    this.route = LEGS;
   }
 
   on(fn) {
@@ -536,8 +543,11 @@ export class Exam {
       this.left = true;
     } else if (off === 0) this.left = false;
     const byLines = this.current >= 4 && this.current <= 6;
-    if (off && !byLines && !this.curb && !this.left) this.fine('12.1');
-    this.curb = off > 0;
+    if (off) {
+      if (!byLines && !this.curb && !this.left) this.fine('12.1');
+      this.curb = true;
+      this.clear = 0;
+    } else if (this.curb && (this.clear += dt) > 0.6) this.curb = false; // колесо скользит по краю — это один наезд
     // общее время
     if (this.mode === 'exam' && this.time > RULES.totalTime) this.fine('11.1');
     this.watchRoute(dt);

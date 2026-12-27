@@ -80,6 +80,9 @@ export function onRoad(q) {
   return true;
 }
 
+/** Стоит ли точка на твёрдом покрытии: на дороге, на стоянке у здания или на заезде к ней. */
+export const onPavement = (q) => inBounds(q, LOT) || inBounds(q, LOT.entry) || onRoad(q);
+
 /** Сдвиг контура наружу (d > 0) или внутрь: нужен для краевых линий и бордюров. */
 export function offsetCorners(corners, d) {
   const n = corners.length;
@@ -171,12 +174,15 @@ export const GATES = {
   finishLine: gate(E, FINISH.line, SOUTH, H),
 };
 
-/** Въезды на перекрёсток: по ним светофор узнаёт машину, а экзамен — проезд на красный. */
+/**
+ * Въезды на перекрёсток. По точке x, y (линия «Стоп» своей полосы) светофор узнаёт машину,
+ * по line экзамен видит проезд на красный: она во всю дорогу, чтобы красный не объезжали по встречной.
+ */
 export const APPROACHES = [
-  { dir: 'ns', angle: NORTH, line: gate(LANE, -CROSS.stopTo, NORTH, LANE) },
-  { dir: 'ns', angle: SOUTH, line: gate(-LANE, CROSS.stopTo, SOUTH, LANE) },
-  { dir: 'ew', angle: EAST, line: gate(-CROSS.stopTo, -LANE, EAST, LANE) },
-  { dir: 'ew', angle: WEST, line: gate(CROSS.stopTo, LANE, WEST, LANE) },
+  { dir: 'ns', angle: NORTH, x: LANE, y: -CROSS.stopTo, line: gate(0, -CROSS.stopTo, NORTH, H) },
+  { dir: 'ns', angle: SOUTH, x: -LANE, y: CROSS.stopTo, line: gate(0, CROSS.stopTo, SOUTH, H) },
+  { dir: 'ew', angle: EAST, x: -CROSS.stopTo, y: -LANE, line: gate(-CROSS.stopTo, 0, EAST, H) },
+  { dir: 'ew', angle: WEST, x: CROSS.stopTo, y: LANE, line: gate(CROSS.stopTo, 0, WEST, H) },
 ];
 
 // ---------------------------------------------------------------- контрольные линии (жёлтые)
@@ -401,9 +407,10 @@ export const START_LIGHT = { x: E - H - 0.9, y: START_LINE.y - 1.2, angle: SOUTH
 export const BUILDING = { x: 90, y: 26, w: 14, l: 34 };
 export const WAGON = { x: RAIL.x, y: 23.5, w: 3, l: 14 };
 
-/** Стоянка южнее здания: x и y — углы площадки, cars — середины припаркованных машин. */
+/** Стоянка южнее здания: x и y — углы площадки, entry — заезд с дороги, cars — середины припаркованных машин. */
 export const LOT = {
   x0: 79, x1: 99, y0: -9, y1: 5,
+  entry: { x0: E + H, x1: 79.1, y0: 0.6, y1: 4.8 },
   cars: [
     { x: 81.6, y: -3.4, angle: NORTH, color: '#7c1f23' },
     { x: 84.6, y: -3.6, angle: SOUTH, color: '#d9dbdc' },

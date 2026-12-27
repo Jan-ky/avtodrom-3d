@@ -12,7 +12,7 @@ export class Sound {
   /** Браузер разрешает звук только после нажатия, поэтому включаемся с первой кнопки. */
   unlock() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      this.wake();
       return;
     }
     const Context = window.AudioContext || window.webkitAudioContext;
@@ -49,6 +49,15 @@ export class Sound {
 
     this.tyres = this.loop('bandpass', 520, 0.5);
     this.gravel = this.loop('lowpass', 170, 0.7);
+  }
+
+  /** Вкладку спрятали: кадров больше нет, и без этого двигатель гудел бы дальше. */
+  sleep() {
+    this.ctx?.suspend();
+  }
+
+  wake() {
+    if (this.ctx && this.ctx.state !== 'running') this.ctx.resume();
   }
 
   loop(type, frequency, q) {

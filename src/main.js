@@ -84,6 +84,7 @@ const COMMON = {
     stage.cut();
   },
   guide() {
+    if (!world.exam) return hud.toast('note', 'В свободной езде стрелок нет');
     app.toggle('guide');
     hud.toast('note', store.guide ? 'Стрелки маршрута включены' : 'Стрелки маршрута выключены');
   },
@@ -108,13 +109,24 @@ const ACTIONS = {
 
 const shade = h('div.shade');
 
+let latest = 0; // нажали две кнопки подряд — выполняем последнюю
+
+/** Сменить место действия сразу. */
+function now(change) {
+  latest++;
+  shade.classList.remove('on');
+  change();
+}
+
 /** Сменить место действия под короткой шторкой, чтобы картинка не прыгала. */
 function behind(change) {
-  if (calm.matches) return change();
+  if (calm.matches) return now(change);
+  const mine = ++latest;
   shade.classList.add('on');
   setTimeout(() => {
+    if (mine !== latest) return;
     change();
-    requestAnimationFrame(() => requestAnimationFrame(() => shade.classList.remove('on')));
+    requestAnimationFrame(() => requestAnimationFrame(() => mine === latest && shade.classList.remove('on')));
   }, 170);
 }
 
@@ -130,14 +142,14 @@ function begin(next) {
     pilot = session.demo ? new Autopilot(world) : null;
     driver.reset();
     guide.reset(world.spawn.leg, world.spawn.s);
-    if (flies) stage.fly(1.6);
     view.mode = store.camera;
     view.preview = 0;
     aim();
     stage.cut();
+    if (flies) stage.fly(1.6);
   };
   sound.unlock();
-  if (flies) go();
+  if (flies) now(go);
   else behind(go);
 }
 
@@ -190,7 +202,7 @@ const app = {
       aim();
       if (stage.car) stage.cut();
     };
-    if (view.mode === 'menu') change();
+    if (view.mode === 'menu') now(change);
     else behind(change);
   },
   list(n = 1) {
@@ -201,7 +213,7 @@ const app = {
       aim();
       if (far) stage.cut();
     };
-    if (view.mode === 'menu') change();
+    if (view.mode === 'menu') now(change);
     else behind(change);
   },
   preview(n) {
@@ -214,7 +226,7 @@ const app = {
   back: (to) => (to === 'pause' ? screens.open('pause', session) : app.menu()),
   resume() {
     screens.close();
-    driver.release();
+    driver.release(world.car);
   },
   leave: () => (session.mode === 'training' ? app.list(session.only) : app.menu()),
   toggle(name) {
@@ -227,7 +239,7 @@ const app = {
 
 function pause() {
   if (!session || screens.name || ending) return;
-  driver.release();
+  driver.release(world.car);
   voice.stop();
   screens.open('pause', session);
 }
@@ -275,8 +287,10 @@ function showResult() {
   if (session.demo) return screens.open('turn', session);
   screens.open(session.mode === 'exam' ? 'result' : 'lesson', exam);
   const good = session.mode === 'exam' ? exam.status === 'passed' : exam.total === 0;
-  if (session.mode === 'exam' || good) setTimeout(() => sound.play('stamp'), calm.matches ? 0 : 260);
-  setTimeout(() => sound.play(good ? 'passed' : 'failed'), 420);
+  // лист могли закрыть раньше, чем до него дошёл звук
+  const later = (name, ms) => setTimeout(() => ['result', 'lesson'].includes(screens.name) && sound.play(name), ms);
+  if (session.mode === 'exam' || good) later('stamp', calm.matches ? 0 : 260);
+  later(good ? 'passed' : 'failed', 420);
 }
 
 // ---------------------------------------------------------------- клавиатура и мышь
@@ -286,11 +300,12 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     if (screens.name === 'pause') app.resume();
     else if (screens.name === 'controls') app.back(session ? 'pause' : 'menu');
-    else if (screens.name === 'list') app.menu();
+    else if (screens.name === 'list' || screens.name === 'result') app.menu();
+    else if (screens.name === 'lesson' || screens.name === 'turn') app.list(session.only ?? 1);
     else pause();
     return;
   }
-  if (screens.name) return screens.key(e);
+  if (screens.name) return screens.stale(e) ? e.preventDefault() : screens.key(e);
   if (!session) return;
   if (driver.key(e.code, true)) e.preventDefault();
   else if (ACTIONS[e.code] && !e.repeat) {
@@ -298,13 +313,29 @@ window.addEventListener('keydown', (e) => {
     act(ACTIONS[e.code]);
   }
 });
-window.addEventListener('keyup', (e) => driver.key(e.code, false));
-window.addEventListener('blur', () => driver.release());
+window.addEventListener('keyup', (e) => {
+  driver.key(e.code, false);
+  if (screens.name && screens.stale(e)) e.preventDefault();
+  // пока зажат Cmd, macOS не сообщает, что другие клавиши отпустили
+  if (e.key === 'Meta') driver.release();
+});
+window.addEventListener('blur', () => {
+  driver.release();
+  if (!session?.demo) pause(); // показ можно смотреть и из соседнего окна
+});
 window.addEventListener('resize', aim);
-document.addEventListener('visibilitychange', () => document.hidden && pause());
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return sound.wake();
+  pause();
+  voice.stop();
+  sound.sleep();
+});
 document.addEventListener('pointerdown', (e) => {
   sound.unlock();
-  if (e.pointerType === 'touch') document.body.classList.add('touching');
+  if (e.pointerType !== 'touch' || document.body.classList.contains('touching')) return;
+  document.body.classList.add('touching');
+  hud.resize();
+  aim();
 });
 
 let drag = null;
@@ -335,10 +366,7 @@ function assist() {
   const { car } = world;
   if (!driver.gas) return;
   if (!car.engine) hud.toast('note', 'Сначала заведите двигатель', { key: KEY.engine });
-  else if (car.gear === 'P' || car.gear === 'N') {
-    car.shift('D');
-    sound.play('shift');
-  }
+  else if ((car.gear === 'P' || car.gear === 'N') && car.shift('D')) sound.play('shift');
 }
 
 function drive(dt) {
@@ -385,6 +413,7 @@ let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   const real = (now - last) / 1000;
+  if (!(real > 0)) return; // первый кадр бывает «раньше» запуска, а два подряд — с одним временем
   last = now;
   // Разрешение меняем до отрисовки: смена размера стирает холст, и иначе мелькнул бы пустой кадр.
   // Длинная пауза значит, что вкладку прятали, а не что компьютер не справляется.
@@ -396,9 +425,11 @@ function frame(now) {
 
 const loading = new Loading();
 ui.append(hud.root, screens.root, shade, loading.root);
+voice.onReady = () => screens.refresh('menu', 'pause');
 try {
   stage = new Stage(canvas);
-  await Promise.all([
+  // без своего шрифта надписи будут системным, это не повод останавливаться
+  await Promise.allSettled([
     document.fonts.load('700 40px "Sofia Sans Condensed Variable"', 'СТАРТ 12 KZ'),
     document.fonts.load('400 16px "Sofia Sans Variable"', 'Упражнение 1'),
   ]);
@@ -409,7 +440,7 @@ try {
   loading.finish();
 } catch (error) {
   console.error(error);
-  loading.fail();
+  loading.fail(!!stage);
 }
 
 if (import.meta.env.DEV) window.__t = { app, act, advance, drive, driver, guide, hud, screens, sound, stage, store, view, world, voice, session: () => session };

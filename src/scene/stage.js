@@ -55,6 +55,7 @@ export class Stage {
     const { scene, renderer } = this;
     const steps = [];
     const models = loadModels();
+    models.catch(() => {}); // ошибку покажем, когда дойдём до машины
     const noise = noiseTexture();
     const pause = () => new Promise((done) => setTimeout(done));
     const add = (o) => scene.add(o) && o;
@@ -176,6 +177,7 @@ export class Stage {
   /** Сразу поставить камеру на место, без пролёта. */
   cut() {
     this.snap = true;
+    this.flight = null;
     this.orbit.yaw = this.orbit.pitch = 0;
     this.lift = 0;
     this.frames.slow = 0;

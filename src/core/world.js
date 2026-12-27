@@ -50,8 +50,8 @@ export class World {
     const { nose, v } = this.car;
     if (Math.abs(v) > 1) return null;
     for (const a of APPROACHES) {
-      const dx = a.line.x - nose.x;
-      const dy = a.line.y - nose.y;
+      const dx = a.x - nose.x;
+      const dy = a.y - nose.y;
       const ahead = dx * Math.cos(a.angle) + dy * Math.sin(a.angle);
       const aside = Math.abs(-dx * Math.sin(a.angle) + dy * Math.cos(a.angle));
       if (ahead > -0.4 && ahead < 9 && aside < 2) return a.dir;
@@ -67,10 +67,13 @@ export class World {
     this.moveWalker(dt);
     this.moveCones(dt);
 
+    car.impact = 0;
     const hits = car.collide(OBSTACLES);
-    if (Math.abs(this.walker.y) < 4.7 && boxVsCircle(car.body(), this.walker)) {
+    const person = Math.abs(this.walker.y) < 4.7 && boxVsCircle(car.body(), this.walker);
+    if (person) {
       hits.push({ name: 'walker' });
-      car.v = 0;
+      car.bump(person);
+      this.walker.pace = 0;
     }
     for (const o of hits) this.hit(o.name, o);
     for (const [key, t] of this.touching) if (this.time - t > 1.5) this.touching.delete(key);
@@ -82,7 +85,7 @@ export class World {
     const fresh = !this.touching.has(key.x == null ? name : key);
     this.touching.set(key.x == null ? name : key, this.time);
     if (!fresh) return;
-    this.emit('hit', { name, power: this.car.impact || 0 });
+    this.emit('hit', { name, power: this.car.impact });
     this.exam?.hit(name);
   }
 
