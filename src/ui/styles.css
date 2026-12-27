@@ -1473,7 +1473,7 @@ kbd {
     margin: 0 auto;
   }
 
-  .top {
+  .hud:not([data-mode='free']) .top {
     left: var(--edge);
   }
 
